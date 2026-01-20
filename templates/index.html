@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extractor de Datos</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --bg: #ecf0f1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 3rem;
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-top: 0;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            color: #7f8c8d;
+            margin-bottom: 2rem;
+        }
+
+        /* CORRECCIÓN VISUAL: Usamos Flexbox para que no se parta la interfaz */
+        .upload-box {
+            border: 2px dashed #bdc3c7;
+            padding: 2.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            background: #fafafa;
+            margin-bottom: 1.5rem;
+            display: flex;
+            /* Alineación flexible */
+            flex-direction: column;
+            /* Elementos uno debajo del otro */
+            align-items: center;
+            /* Centrados horizontalmente */
+            justify-content: center;
+            /* Centrados verticalmente */
+        }
+
+        .upload-box:hover {
+            border-color: var(--accent);
+            background: #f0fdf4;
+        }
+
+        .icon-folder {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover {
+            background: #219150;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Overlay de Carga */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid #ddd;
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <h2 style="color: var(--primary);">Procesando...</h2>
+        <p style="color: #7f8c8d;">Analizando documentos y generando Excel.</p>
+    </div>
+
+    <div class="container">
+        <h1>Extraer datos</h1>
+        <p>Sube tus archivos PDF para iniciar.</p>
+
+        <form id="uploadForm">
+            <label class="upload-box">
+                <input type="file" name="files[]" multiple accept=".pdf" id="fileInput" style="display:none"
+                    onchange="updateUI()">
+                <div class="icon-folder">📂</div>
+                <span id="fileLabel" style="font-size: 1.1rem; color: #555;">Haz clic para seleccionar archivos</span>
+            </label>
+            <button type="submit" class="btn">Procesar Archivos</button>
+        </form>
+    </div>
+
+    <script>
+        function updateUI() {
+            const input = document.getElementById('fileInput');
+            const label = document.getElementById('fileLabel');
+            if (input.files.length > 0) {
+                label.innerText = `✅ ${input.files.length} archivos seleccionados`;
+                label.style.color = 'var(--accent)';
+                label.style.fontWeight = 'bold';
+            }
+        }
+
+        document.getElementById('uploadForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const input = document.getElementById('fileInput');
+            if (input.files.length === 0) return alert("¡Selecciona al menos un archivo!");
+
+            // 1. Mostrar carga
+            document.getElementById('loader').style.display = 'flex';
+
+            const formData = new FormData();
+            for (const file of input.files) formData.append('files[]', file);
+
+            try {
+                // 2. Enviar y esperar
+                const response = await fetch('/', { method: 'POST', body: formData });
+
+                if (response.ok) {
+                    // 3. Descargar Excel
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = "Datos_Extraidos.xlsx";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                } else {
+                    alert("Error al procesar. Revisa que los archivos sean PDF válidos.");
+                }
+            } catch (err) {
+                alert("Error de conexión con el servidor.");
+            } finally {
+                // 4. Ocultar carga SIEMPRE
+                document.getElementById('loader').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+
+</html>
