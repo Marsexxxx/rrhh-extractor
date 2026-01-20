@@ -247,6 +247,15 @@ def index():
     return render_template('index.html')
 
 if __name__ == '__main__':
-    # Esto permite que Render controle el puerto
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port, debug=True)
+    # Verificamos si existe la variable PORT (solo existe en la nube Render)
+    port_env = os.environ.get("PORT")
+    
+    if port_env:
+        # ESTAMOS EN LA NUBE (Render)
+        # La nube necesita host='0.0.0.0'
+        app.run(host='0.0.0.0', port=int(port_env))
+    else:
+        # ESTAMOS EN CASA (Windows)
+        # Windows prefiere el modo default (127.0.0.1)
+        print("Iniciando en modo LOCAL (Windows)...")
+        app.run(debug=True, port=5000)
