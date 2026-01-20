@@ -4,3 +4,4 @@ openpyxl
 pdf2image
 pytesseract
 Pillow
+gunicorn
